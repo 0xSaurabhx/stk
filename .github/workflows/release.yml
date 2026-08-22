@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 env:
-  GO_VERSION: "1.21"
+  GO_VERSION: "1.26"
 
 jobs:
   lint:
@@ -65,8 +65,8 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
       - name: Install UPX
         run: |
-          curl -sL https://github.com/upx/upx/releases/download/v4.2.4/upx-4.2.4-amd64_linux.tar.gz | tar xz
-          cp upx-4.2.4-amd64_linux/upx /usr/local/bin/upx
+          curl -sL https://github.com/upx/upx/releases/download/v4.2.4/upx-4.2.4-amd64_linux.tar.xz | tar xJ
+          sudo cp upx-4.2.4-amd64_linux/upx /usr/local/bin/
       - name: Determine version
         id: version
         run: |
