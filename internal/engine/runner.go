@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"runtime"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -61,10 +60,8 @@ func (r *Runner) RunWithOutput(ctx context.Context, stdout, stderr io.Writer, na
 
 	cmd := exec.CommandContext(ctx, name, args...)
 
-	// Set process group for clean termination
-	cmd.SysProcAttr = &syscall.SysProcAttr{
-		Setpgid: true,
-	}
+	// Platform-specific process group setup
+	setProcessGroup(cmd)
 
 	// CPU throttling: limit threads
 	cmd.Env = append(os.Environ(), fmt.Sprintf("OMP_NUM_THREADS=%d", MaxThreads()))
@@ -102,9 +99,10 @@ func (r *Runner) RunWithOutput(ctx context.Context, stdout, stderr io.Writer, na
 // Start starts a command in the background and returns immediately.
 func (r *Runner) Start(ctx context.Context, name string, args ...string) (*exec.Cmd, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{
-		Setpgid: true,
-	}
+
+	// Platform-specific process group setup
+	setProcessGroup(cmd)
+
 	cmd.Env = append(os.Environ(), fmt.Sprintf("OMP_NUM_THREADS=%d", MaxThreads()))
 
 	if r.logFile != nil {
@@ -123,37 +121,12 @@ func (r *Runner) Start(ctx context.Context, name string, args ...string) (*exec.
 	return cmd, nil
 }
 
-// Stop kills a specific child process.
+// Stop kills a specific child process using platform-specific termination.
 func (r *Runner) Stop(cmd *exec.Cmd) {
 	if cmd == nil || cmd.Process == nil {
 		return
 	}
-
-	// Send SIGTERM first, then SIGKILL after timeout
-	pgid, _ := syscall.Getpgid(cmd.Process.Pid)
-	if pgid > 0 {
-		syscall.Kill(-pgid, syscall.SIGTERM)
-	} else {
-		cmd.Process.Signal(syscall.SIGTERM)
-	}
-
-	// Wait up to 5 seconds for graceful shutdown
-	done := make(chan struct{})
-	go func() {
-		cmd.Wait()
-		close(done)
-	}()
-
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		// Force kill
-		if pgid > 0 {
-			syscall.Kill(-pgid, syscall.SIGKILL)
-		} else {
-			cmd.Process.Kill()
-		}
-	}
+	stopProcess(cmd)
 }
 
 // KillAll terminates all tracked child processes.
@@ -163,39 +136,11 @@ func (r *Runner) KillAll() {
 	defer r.mu.Unlock()
 
 	for pid, cmd := range r.children {
-		r.killProcessGroup(pid, cmd)
+		killProcessGroup(pid, cmd)
 	}
 
 	// Clear the map
 	r.children = make(map[int]*exec.Cmd)
-}
-
-// killProcessGroup kills an entire process group.
-func (r *Runner) killProcessGroup(pid int, cmd *exec.Cmd) {
-	pgid, err := syscall.Getpgid(pid)
-	if err == nil && pgid > 0 {
-		// Kill the entire process group
-		syscall.Kill(-pgid, syscall.SIGTERM)
-	} else {
-		cmd.Process.Signal(syscall.SIGTERM)
-	}
-
-	// Wait up to 3 seconds then force kill
-	done := make(chan struct{})
-	go func() {
-		cmd.Wait()
-		close(done)
-	}()
-
-	select {
-	case <-done:
-	case <-time.After(3 * time.Second):
-		if pgid > 0 {
-			syscall.Kill(-pgid, syscall.SIGKILL)
-		} else {
-			cmd.Process.Kill()
-		}
-	}
 }
 
 // Close closes the log file if set.
