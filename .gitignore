@@ -1,0 +1,41 @@
+# Binaries
+stk
+stk-*
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+.freebuff
+
+# Build output
+build/bin/
+build/release/
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.out
+coverage.html
+
+# Dependency directories
+vendor/
+node_modules/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+
+# STK engine cache (user-specific)
+.stk/
