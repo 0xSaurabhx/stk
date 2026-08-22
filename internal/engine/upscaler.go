@@ -11,11 +11,11 @@ import (
 type UpscaleFilter string
 
 const (
-	FilterLanczos  UpscaleFilter = "lanczos"   // Best quality, slightly slower
-	FilterCatrom   UpscaleFilter = "catrom"    // Good balance of speed/quality
-	FilterMitchell UpscaleFilter = "mitchell"  // Good general purpose
-	FilterHermite  UpscaleFilter = "hermite"   // Smooth, softer output
-	FilterRobidoux UpscaleFilter = "robidoux"  // Sharp, good for photos
+	FilterLanczos  UpscaleFilter = "lanczos"  // Best quality, slightly slower
+	FilterCatrom   UpscaleFilter = "catrom"   // Good balance of speed/quality
+	FilterMitchell UpscaleFilter = "mitchell" // Good general purpose
+	FilterHermite  UpscaleFilter = "hermite"  // Smooth, softer output
+	FilterRobidoux UpscaleFilter = "robidoux" // Sharp, good for photos
 )
 
 // AllFilters returns all supported upscale filters.
