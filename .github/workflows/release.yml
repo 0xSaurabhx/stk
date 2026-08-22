@@ -17,11 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-
       - name: Check formatting
         run: |
           if [ -n "$(gofmt -l -s .)" ]; then
@@ -29,7 +27,6 @@ jobs:
             gofmt -l -s .
             exit 1
           fi
-
       - name: Run go vet
         run: go vet ./...
 
@@ -38,11 +35,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-
       - name: Run tests
         run: go test -v -race ./...
 
@@ -65,11 +60,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
-
+      - name: Install UPX
+        run: |
+          curl -sL https://github.com/upx/upx/releases/download/v4.2.4/upx-4.2.4-amd64_linux.tar.gz | tar xz
+          cp upx-4.2.4-amd64_linux/upx /usr/local/bin/upx
       - name: Determine version
         id: version
         run: |
@@ -79,7 +76,6 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
           echo "date=$DATE" >> "$GITHUB_OUTPUT"
-
       - name: Set filename
         id: filename
         run: |
@@ -89,42 +85,39 @@ jobs:
           fi
           echo "binary=stk-${{ matrix.goos }}-${{ matrix.goarch }}${EXT}" >> "$GITHUB_OUTPUT"
           echo "archive=stk-${{ matrix.goos }}-${{ matrix.goarch }}${EXT}.tar.gz" >> "$GITHUB_OUTPUT"
-
       - name: Build binary
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-          LDFLAGS: >-
-            -s -w
-            -X main.version=${{ steps.version.outputs.version }}
-            -X main.commit=${{ steps.version.outputs.commit }}
-            -X main.date=${{ steps.version.outputs.date }}
+          LDFLAGS: -s -w -X main.version=${{ steps.version.outputs.version }} -X main.commit=${{ steps.version.outputs.commit }} -X main.date=${{ steps.version.outputs.date }}
+        run: go build -ldflags="$LDFLAGS" -o "${{ steps.filename.outputs.binary }}" .
+      - name: Compress with UPX
         run: |
-          go build -ldflags="$LDFLAGS" -o "${{ steps.filename.outputs.binary }}" .
-
-      - name: Compress with UPX (non-Windows only)
-        if: matrix.goos != 'windows'
+          UPX_ARGS="--best --lzma"
+          if [ "${{ matrix.goos }}" = "darwin" ]; then
+            UPX_ARGS="$UPX_ARGS --force-macos"
+          fi
+          upx $UPX_ARGS "${{ steps.filename.outputs.binary }}" || echo "UPX failed, continuing"
+      - name: Verify binary size
         run: |
-          # Install UPX
-          sudo apt-get update && sudo apt-get install -y upx-ucl
-          upx --best --lzma "${{ steps.filename.outputs.binary }}" || echo "UPX compression failed, continuing without"
-
-      - name: Compute SHA-256 checksum
-        run: |
-          sha256sum "${{ steps.filename.outputs.binary }}" > "${{ steps.filename.outputs.binary }}.sha256"
-          echo "SHA-256 for ${{ steps.filename.outputs.binary }}:"
-          cat "${{ steps.filename.outputs.binary }}.sha256"
-
+          SIZE=$(stat -c%s "${{ steps.filename.outputs.binary }}" 2>/dev/null || stat -f%z "${{ steps.filename.outputs.binary }}")
+          SIZE_KB=$((SIZE / 1024))
+          echo "Binary size: ${SIZE_KB}KB"
+          if [ "$SIZE_KB" -gt 3072 ]; then
+            echo "::warning::Binary is ${SIZE_KB}KB, exceeds 3MB"
+          else
+            echo "Binary is under 3MB"
+          fi
+      - name: Compute SHA-256
+        run: sha256sum "${{ steps.filename.outputs.binary }}" > "${{ steps.filename.outputs.binary }}.sha256"
       - name: Package binary
         run: |
-          # Create tar.gz for Linux/macOS, zip for Windows
           if [ "${{ matrix.goos }}" = "windows" ]; then
             zip "${{ steps.filename.outputs.archive }}" "${{ steps.filename.outputs.binary }}"
           else
             tar czf "${{ steps.filename.outputs.archive }}" "${{ steps.filename.outputs.binary }}"
           fi
-
-      - name: Upload build artifact
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.filename.outputs.binary }}
@@ -141,77 +134,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts/
-
       - name: Collect release files
         run: |
           mkdir -p release/
           find artifacts/ -type f -not -name "*.sha256" -exec cp {} release/ \;
           find artifacts/ -name "*.sha256" -exec cat {} \; > release/checksums.txt
-          echo ""
-          echo "=== Release files ==="
           ls -lh release/
-
-      - name: Extract changelog
-        id: changelog
-        run: |
-          # Extract changelog section for this version
-          VERSION="${GITHUB_REF#refs/tags/}"
-          echo "## What's Changed" > CHANGELOG_BODY.md
-          echo "" >> CHANGELOG_BODY.md
-          echo "### Binaries" >> CHANGELOG_BODY.md
-          echo "" >> CHANGELOG_BODY.md
-          echo "| Platform | File | SHA-256 |" >> CHANGELOG_BODY.md
-          echo "|----------|------|---------|" >> CHANGELOG_BODY.md
-
-          # Add each binary to the table
-          for sha_file in release/*.sha256; do
-            [ -f "$sha_file" ] || continue
-            BINARY=$(basename "$sha_file" .sha256)
-            HASH=$(awk '{print $1}' "$sha_file")
-
-            if [[ "$BINARY" == *"linux"* ]]; then
-              PLATFORM="Linux x86_64"
-            elif [[ "$BINARY" == *"darwin-arm64"* ]]; then
-              PLATFORM="macOS Apple Silicon"
-            elif [[ "$BINARY" == *"darwin"* ]]; then
-              PLATFORM="macOS Intel"
-            elif [[ "$BINARY" == *"windows"* ]]; then
-              PLATFORM="Windows x86_64"
-            else
-              PLATFORM="Unknown"
-            fi
-
-            echo "| $PLATFORM | \`$BINARY\` | \`$HASH\` |" >> CHANGELOG_BODY.md
-          done
-
-          echo "" >> CHANGELOG_BODY.md
-          echo "### Installation" >> CHANGELOG_BODY.md
-          echo "" >> CHANGELOG_BODY.md
-          echo '```bash' >> CHANGELOG_BODY.md
-          echo "# Linux (amd64)" >> CHANGELOG_BODY.md
-          echo "curl -L https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION/stk-linux-amd64.tar.gz | tar xz" >> CHANGELOG_BODY.md
-          echo "" >> CHANGELOG_BODY.md
-          echo "# macOS (Apple Silicon)" >> CHANGELOG_BODY.md
-          echo "curl -L https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION/stk-darwin-arm64.tar.gz | tar xz" >> CHANGELOG_BODY.md
-          echo "" >> CHANGELOG_BODY.md
-          echo "# macOS (Intel)" >> CHANGELOG_BODY.md
-          echo "curl -L https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION/stk-darwin-amd64.tar.gz | tar xz" >> CHANGELOG_BODY.md
-          echo '```' >> CHANGELOG_BODY.md
-
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: "STK CLI ${{ github.ref_name }}"
-          body_path: CHANGELOG_BODY.md
           draft: false
           prerelease: false
-          files: |
-            release/*
+          files: release/*
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
