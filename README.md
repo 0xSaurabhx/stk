@@ -145,3 +145,39 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 ## License
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+
+## Image Upscaling
+
+stk includes a high-quality image upscaler powered by Lanczos resampling:
+
+```bash
+# 2x upscale (default)
+stk upscale photo.jpg
+
+# 4x upscale to PNG
+stk upscale photo.jpg -o big.png -s 4
+
+# 3x with faster filter
+stk upscale logo.png -s 3 --filter catrom
+
+# Lossless upscale
+stk upscale scan.tiff -s 2 --quality 100
+```
+
+### Filters
+
+| Filter | Speed | Quality | Best for |
+|--------|-------|---------|----------|
+| `lanczos` (default) | Medium | ★★★★★ | Photos, sharp edges |
+| `catrom` | Fast | ★★★★ | General purpose |
+| `mitchell` | Medium | ★★★★ | Smooth gradients |
+| `hermite` | Fast | ★★★ | Soft/smooth images |
+| `robidoux` | Medium | ★★★★ | Photos, detail |
+
+### Optimizations
+
+- **Lanczos resampling** — 3-lobed sinc window for sharpest upscaling
+- **4:4:4 chroma** — preserves full color resolution (no chroma subsampling)
+- **Unsharp mask** — subtle post-resize sharpening to recover detail
+- **CPU throttling** — respects `MaxThreads()` to avoid freezing your machine
+- **Memory limits** — handles large images without OOM

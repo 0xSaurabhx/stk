@@ -36,6 +36,7 @@ func Execute(v, c, d string) {
 
 func init() {
 	rootCmd.AddCommand(newConvertCmd())
+	rootCmd.AddCommand(newUpscaleCmd())
 	rootCmd.AddCommand(newDoctorCmd())
 	rootCmd.AddCommand(newVersionCmd())
 }
