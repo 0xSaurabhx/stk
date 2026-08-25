@@ -71,6 +71,12 @@ stk convert document.pdf -o output.jpg
 # Convert audio
 stk convert recording.wav -o output.mp3
 
+# Upscale image (2x)
+stk upscale photo.jpg
+
+# Upscale video to 4K
+stk upscale video.mp4 --resolution 4k
+
 # Check dependency status
 stk doctor
 
@@ -126,6 +132,8 @@ make upx
 
 ## Roadmap
 
+- [x] Image upscaling (Lanczos resampling)
+- [x] Video upscaling (FFmpeg with Lanczos, H.264/H.265)
 - [ ] Batch conversion (multiple files at once)
 - [ ] Progress bar for conversions (not just downloads)
 - [ ] Custom engine path configuration
@@ -146,9 +154,13 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
-## Image Upscaling
+## Upscaling
 
-stk includes a high-quality image upscaler powered by Lanczos resampling:
+stk includes high-quality upscaling for both images and videos.
+
+### Image Upscaling
+
+Powered by ImageMagick with Lanczos resampling and detail recovery sharpening:
 
 ```bash
 # 2x upscale (default)
@@ -164,7 +176,49 @@ stk upscale logo.png -s 3 --filter catrom
 stk upscale scan.tiff -s 2 --quality 100
 ```
 
-### Filters
+### Video Upscaling
+
+Powered by FFmpeg with Lanczos scaling and configurable codec settings:
+
+```bash
+# Upscale video to 4K
+stk upscale video.mp4 --resolution 4k
+
+# Upscale to 1080p with H.265
+stk upscale video.mp4 -r 1080p --codec h265
+
+# High quality encoding (slower)
+stk upscale video.mp4 -r 4k --preset slow --crf 15
+
+# Explicit scale factor
+stk upscale video.mp4 -s 2
+
+# Upscale with re-encoded audio
+stk upscale video.mp4 -r 4k --no-copy-audio
+```
+
+### Resolution Presets
+
+| Preset | Resolution | Best for |
+|--------|------------|----------|
+| `720p` | 1280×720 | Mobile, web |
+| `1080p` | 1920×1080 | HD displays |
+| `1440p` | 2560×1440 | QHD monitors |
+| `2k` | 2560×1440 | QHD monitors |
+| `4k` | 3840×2160 | 4K TVs, UHD displays |
+
+Output dimensions preserve the input aspect ratio and are automatically adjusted to even values (required by most video codecs).
+
+### Video Encoding Options
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--codec` | `h264` | Video codec: `h264` or `h265` |
+| `--crf` | `18` | Quality (0-51, lower = better; 18 = visually lossless) |
+| `--preset` | `medium` | Speed: `ultrafast`, `fast`, `medium`, `slow`, `veryslow` |
+| `--copy-audio` | `true` | Copy audio without re-encoding |
+
+### Image Filters
 
 | Filter | Speed | Quality | Best for |
 |--------|-------|---------|----------|
@@ -176,8 +230,10 @@ stk upscale scan.tiff -s 2 --quality 100
 
 ### Optimizations
 
-- **Lanczos resampling** — 3-lobed sinc window for sharpest upscaling
-- **4:4:4 chroma** — preserves full color resolution (no chroma subsampling)
-- **Unsharp mask** — subtle post-resize sharpening to recover detail
+- **Lanczos resampling** — 3-lobed sinc window for sharpest upscaling (both image and video)
+- **4:4:4 chroma** — preserves full color resolution for images
+- **Unsharp mask** — subtle post-resize sharpening for images
 - **CPU throttling** — respects `MaxThreads()` to avoid freezing your machine
-- **Memory limits** — handles large images without OOM
+- **Memory limits** — handles large files without OOM
+- **Audio passthrough** — video audio copied without re-encoding by default
+- **Even dimensions** — output dimensions automatically adjusted for codec compatibility
