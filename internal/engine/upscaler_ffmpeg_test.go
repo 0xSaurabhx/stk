@@ -65,12 +65,12 @@ func TestAllResolutions(t *testing.T) {
 
 func TestGetTargetDimensions(t *testing.T) {
 	tests := []struct {
-		name   string
-		res    Resolution
-		inW    int
-		inH    int
-		wantW  int
-		wantH  int
+		name  string
+		res   Resolution
+		inW   int
+		inH   int
+		wantW int
+		wantH int
 	}{
 		{
 			name: "1080p to 4k landscape",
@@ -173,10 +173,10 @@ func TestParseVideoCodec(t *testing.T) {
 
 func TestParseVideoDimensions(t *testing.T) {
 	tests := []struct {
-		name   string
-		input  string
-		wantW  int
-		wantH  int
+		name    string
+		input   string
+		wantW   int
+		wantH   int
 		wantErr bool
 	}{
 		{
@@ -264,13 +264,13 @@ func TestGetVideoDuration(t *testing.T) {
 func TestBuildUpscaleArgs_H264(t *testing.T) {
 	u := NewFFmpegUpscaler()
 	config := UpscaleConfig{
-		InputPath:       "video.mp4",
-		OutputPath:      "video_4k.mp4",
-		Scale:           2.0,
-		VideoCodec:      CodecH264,
-		CRF:             18,
-		EncodingPreset:  "medium",
-		CopyAudio:       true,
+		InputPath:      "video.mp4",
+		OutputPath:     "video_4k.mp4",
+		Scale:          2.0,
+		VideoCodec:     CodecH264,
+		CRF:            18,
+		EncodingPreset: "medium",
+		CopyAudio:      true,
 	}
 
 	args := u.buildUpscaleArgs(config, 3840, 2160)
@@ -309,13 +309,13 @@ func TestBuildUpscaleArgs_H264(t *testing.T) {
 func TestBuildUpscaleArgs_H265(t *testing.T) {
 	u := NewFFmpegUpscaler()
 	config := UpscaleConfig{
-		InputPath:       "clip.mp4",
-		OutputPath:      "clip_4k.mp4",
-		Scale:           2.0,
-		VideoCodec:      CodecH265,
-		CRF:             20,
-		EncodingPreset:  "slow",
-		CopyAudio:       false,
+		InputPath:      "clip.mp4",
+		OutputPath:     "clip_4k.mp4",
+		Scale:          2.0,
+		VideoCodec:     CodecH265,
+		CRF:            20,
+		EncodingPreset: "slow",
+		CopyAudio:      false,
 	}
 
 	args := u.buildUpscaleArgs(config, 3840, 2160)

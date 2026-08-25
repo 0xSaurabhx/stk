@@ -151,7 +151,7 @@ type UpscaleConfig struct {
 	Shrink     bool          // Allow downscaling if target is smaller
 
 	// Video-specific fields
-	TargetResolution Resolution  // Optional: auto-compute scale from resolution preset
+	TargetResolution Resolution // Optional: auto-compute scale from resolution preset
 	VideoCodec       VideoCodec // Video codec: h264 or h265
 	CRF              int        // Constant Rate Factor (0-51, lower=better quality)
 	EncodingPreset   string     // Encoding speed preset: ultrafast, fast, medium, slow
@@ -161,12 +161,12 @@ type UpscaleConfig struct {
 // DefaultUpscaleConfig returns sensible defaults.
 func DefaultUpscaleConfig(input, output string) UpscaleConfig {
 	return UpscaleConfig{
-		InputPath:  input,
-		OutputPath: output,
-		Scale:      2.0,
-		Filter:     FilterLanczos,
-		Quality:    95,
-		Shrink:     false,
+		InputPath:      input,
+		OutputPath:     output,
+		Scale:          2.0,
+		Filter:         FilterLanczos,
+		Quality:        95,
+		Shrink:         false,
 		VideoCodec:     CodecH264,
 		CRF:            18,
 		EncodingPreset: "medium",

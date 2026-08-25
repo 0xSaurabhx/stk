@@ -98,7 +98,7 @@ func (u *FFmpegUpscaler) Upscale(ctx context.Context, config UpscaleConfig) (*Up
 //   - Thread limiting: respects MaxThreads() for CPU throttling
 func (u *FFmpegUpscaler) buildUpscaleArgs(config UpscaleConfig, outW, outH int) []string {
 	args := []string{
-		"-y",           // Overwrite output without asking
+		"-y",                   // Overwrite output without asking
 		"-i", config.InputPath, // Input file
 	}
 

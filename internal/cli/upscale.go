@@ -259,14 +259,14 @@ func runVideoUpscale(ctx context.Context, cmd *cobra.Command, inputPath, outputP
 
 	// Build config
 	config := engine.UpscaleConfig{
-		InputPath:       inputPath,
-		OutputPath:      outputPath,
-		Scale:           scale,
+		InputPath:        inputPath,
+		OutputPath:       outputPath,
+		Scale:            scale,
 		TargetResolution: targetRes,
-		VideoCodec:      codec,
-		CRF:             crf,
-		EncodingPreset:  preset,
-		CopyAudio:       copyAudio,
+		VideoCodec:       codec,
+		CRF:              crf,
+		EncodingPreset:   preset,
+		CopyAudio:        copyAudio,
 	}
 
 	// Perform upscaling
